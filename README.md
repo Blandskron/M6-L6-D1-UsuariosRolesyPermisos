@@ -1,75 +1,80 @@
-Este proyecto muestra cómo implementar un sistema de gestión de usuarios, roles y permisos utilizando exclusivamente las herramientas nativas de Django.  
-La aplicación está pensada para entornos académicos y corporativos donde se requiere comprender y operar el modelo Auth y el sitio administrativo sin personalizaciones innecesarias ni dependencias externas.
+# Administración de usuarios, grupos y permisos con Django
 
-La base del sistema es el modelo de autenticación de Django, apoyado por el panel administrativo para la creación y gestión de usuarios, grupos y permisos, junto con un comando personalizado que automatiza la definición de roles corporativos.
+Proyecto educativo que utiliza exclusivamente el modelo `Auth` y el sitio
+administrativo preconstruido de Django. Permite demostrar creación y edición de
+usuarios, grupos, permisos individuales, permisos por grupo, autenticación,
+autorización y respuestas de acceso denegado.
 
----
+## Ejecución con Docker
 
-Estructura general del proyecto:
+Requisito: Docker con Compose.
 
-corporativo/  
-├── corporativo/  
-│   ├── settings.py  
-│   ├── urls.py  
-│   ├── asgi.py  
-│   └── wsgi.py  
-├── usuarios/  
-│   ├── admin.py  
-│   ├── views.py  
-│   ├── urls.py  
-│   ├── tests.py  
-│   └── management/commands/create_roles.py  
-├── db.sqlite3  
-└── manage.py  
+```bash
+docker compose up --build
+```
 
----
+Si el puerto 8000 está ocupado, se puede elegir otro sin modificar archivos:
+`DJANGO_PORT=8001 docker compose up --build` (PowerShell:
+`$env:DJANGO_PORT=8001; docker compose up --build`).
 
-La aplicación utiliza los siguientes conceptos clave:
+Al iniciar, `entrypoint.sh` ejecuta las migraciones, crea o actualiza los grupos,
+crea el superusuario si no existe y levanta el servidor. El proceso es idempotente.
 
-- Modelo Auth de Django (User, Group, Permission)
-- Sitio administrativo preconstruido
-- Gestión de roles mediante grupos
-- Asignación de permisos por usuario o grupo
-- Control de acceso a vistas protegidas
-- Pruebas básicas de autenticación y autorización
+- Inicio: http://localhost:8000/
+- Administración: http://localhost:8000/admin/
+- Usuario: `admin`
+- Contraseña: `Admin12345!`
 
----
+La base SQLite se conserva en el volumen Docker `sqlite_data`.
 
-Flujo de uso recomendado:
+## Demostración educativa
 
-1. Crear y activar un entorno virtual
-2. Instalar Django
-3. Crear el proyecto y la aplicación
-4. Aplicar migraciones del modelo Auth
-5. Crear un superusuario
-6. Ejecutar el servidor
-7. Acceder al panel administrativo
-8. Ejecutar el comando create_roles
-9. Crear usuarios y asignarles grupos
-10. Probar accesos y permisos desde vistas protegidas
-11. Ejecutar las pruebas automáticas
+1. Ingresar a `/admin/` con el superusuario.
+2. Abrir **Autenticación y autorización > Usuarios** para crear usuarios,
+   activarlos, marcarlos como personal y asignar grupos o permisos individuales.
+3. Abrir **Autenticación y autorización > Grupos** para revisar los roles y sus
+   permisos.
+4. Probar las rutas:
+   - `/usuarios/perfil/`: exige autenticación.
+   - `/usuarios/usuarios/`: exige el permiso `auth.view_user`.
+   - `/usuarios/restringido/`: exige que el usuario sea personal (`is_staff`).
+5. Un usuario anónimo se redirige al login y uno sin autorización recibe HTTP 403.
 
----
+> Para entrar al admin, un usuario debe tener activado **Es personal**. Sus grupos
+> y permisos determinan qué módulos y operaciones puede administrar.
 
-Roles definidos por defecto:
+## Roles automáticos
 
-- Administrador  
-  Acceso completo a la gestión de usuarios y permisos.
+`python manage.py create_roles` es repetible y configura:
 
-- Supervisor  
-  Acceso de lectura y modificación de usuarios.
+- **Administrador**: alta, cambio, baja y consulta de usuarios y grupos.
+- **Supervisor**: consulta/cambio de usuarios y consulta de grupos.
+- **Usuario**: consulta de usuarios.
 
-- Usuario  
-  Acceso limitado a visualización.
+## Ejecución local
 
-Estos roles se crean automáticamente mediante el comando personalizado `create_roles`.
+Requiere Python 3.12 o superior (Django 6.0):
 
----
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+cd corporativo
+python manage.py migrate
+python manage.py create_roles
+python manage.py ensure_superuser
+python manage.py runserver
+```
 
-Puntos importantes a considerar:
+Pruebas:
 
-- No se utiliza un modelo de usuario personalizado.
-- Toda la administración se realiza desde el panel de Django.
-- Los permisos se asignan usando el sistema nativo.
-- El proyecto está diseñado para ser claro, estable y fácil de auditar.
-- El código prioriza legibilidad y coherencia sobre abstracciones avanzadas.
+```bash
+cd corporativo
+python manage.py check
+python manage.py migrate
+python manage.py test
+```
+
+También se puede crear otro superusuario de forma interactiva con
+`python manage.py createsuperuser`.

@@ -4,6 +4,17 @@ from django.http import JsonResponse
 from django.core.exceptions import PermissionDenied
 
 
+def inicio(request):
+    """Presenta las rutas disponibles para facilitar la demostración."""
+    return JsonResponse({
+        "proyecto": "Administración de usuarios, grupos y permisos con Django",
+        "admin": "/admin/",
+        "perfil_autenticado": "/usuarios/perfil/",
+        "usuarios_con_permiso": "/usuarios/usuarios/",
+        "acceso_personal": "/usuarios/restringido/",
+    })
+
+
 @login_required
 def perfil_usuario(request):
     """
@@ -22,7 +33,7 @@ def listar_usuarios(request):
     """
     Prueba de permisos por grupo / usuario.
     """
-    users = User.objects.all().values(
+    users = User.objects.order_by('username').values(
         'id',
         'username',
         'email',
